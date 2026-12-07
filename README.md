@@ -115,3 +115,7 @@ bun run check     # tsc, then the tests
 
 The tests build a throwaway repo and tool installation in a temp folder and run `plutil` on what is
 rendered; they do not touch launchd.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

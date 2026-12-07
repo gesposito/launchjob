@@ -2,6 +2,7 @@
   "name": "launchjob",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Install, list and check a machine's own launchd jobs from a launchjobs.toml kept in each repo.",
   "bin": {
