@@ -11,11 +11,15 @@
   "packageManager": "bun@1.4.5",
   "scripts": {
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
-    "check": "bun run typecheck && bun test"
+    "typecheck": "bun check --no-script",
+    "lint": "oxlint --deny-warnings",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "check": "bun run typecheck && bun run format:check && bun run lint && bun test"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
+    "oxlint": "1.97.0",
     "typescript": "7.0.2"
   }
 }
