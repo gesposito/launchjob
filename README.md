@@ -108,9 +108,13 @@ A field that stops matching shows as `-`.
 
 ## Development
 
+`mise.toml` pins Bun 1.4.5, and `bunfig.toml` installs only versions published at least 7 days
+ago.
+
 ```
 bun install
-bun run check     # tsc, then the tests
+bun run check     # bun check, bun fmt --check, oxlint, then the tests
+bun run format    # bun fmt
 ```
 
 The tests build a throwaway repo and tool installation in a temp folder and run `plutil` on what is
