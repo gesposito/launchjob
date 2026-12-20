@@ -1,10 +1,18 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /** A temp folder for one test file to build its machines in, and to remove when it is done. */
 // realpath: on macOS the temp folder is reached through a link, and the paths are compared as text.
-export const sandbox = (): string => realpathSync(mkdtempSync(join(tmpdir(), "launchjob-")));
+export const sandbox = (): string =>
+  realpathSync(mkdtempSync(join(tmpdir(), "launchjob-")));
 
 export const exe = (file: string): string => {
   mkdirSync(join(file, ".."), { recursive: true });
@@ -30,7 +38,12 @@ export function machine(tmp: string, name: string, manifest: string) {
     repo,
     manifest: join(repo, "launchjobs.toml"),
     home: join(root, "home"),
-    path: [join(root, "installs/bun/1.4.5/bin"), join(root, "installs/node/26.12.1/bin"), "/usr/bin", "/bin"].join(":"),
+    path: [
+      join(root, "installs/bun/1.4.5/bin"),
+      join(root, "installs/node/26.12.1/bin"),
+      "/usr/bin",
+      "/bin",
+    ].join(":"),
   };
 }
 

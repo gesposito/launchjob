@@ -1,4 +1,11 @@
-import { accessSync, constants, existsSync, lstatSync, realpathSync, statSync } from "node:fs";
+import {
+  accessSync,
+  constants,
+  existsSync,
+  lstatSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import type { Job, Manifest, Schedule } from "./manifest.ts";
 
@@ -43,7 +50,8 @@ function isExecutable(file: string): boolean {
 }
 
 /** Where a job's launcher is kept. One folder per label, so two jobs may share a title. */
-export const launcherDir = (home: string, label: string): string => join(home, ".local", "share", "launchjob", label);
+export const launcherDir = (home: string, label: string): string =>
+  join(home, ".local", "share", "launchjob", label);
 
 export function which(bin: string, path: string): string | null {
   for (const dir of path.split(delimiter)) {
@@ -65,7 +73,10 @@ export function stablePath(p: string): string {
     for (const alias of ["latest", "current"]) {
       const link = join(parent, alias);
       try {
-        if (lstatSync(link).isSymbolicLink() && realpathSync(link) === realpathSync(join(parent, parts[i]!))) {
+        if (
+          lstatSync(link).isSymbolicLink() &&
+          realpathSync(link) === realpathSync(join(parent, parts[i]!))
+        ) {
           parts[i] = alias;
           break;
         }
@@ -77,20 +88,31 @@ export function stablePath(p: string): string {
   return parts.join("/");
 }
 
-export function resolveJob(manifest: Manifest, job: Job, machine: Machine): Resolved {
+export function resolveJob(
+  manifest: Manifest,
+  job: Job,
+  machine: Machine,
+): Resolved {
   const notes: string[] = [];
   const fail = (m: string): never => {
     throw new Error(`${job.name}: ${m}`);
   };
   const lookup = (bin: string): string => {
     const found = which(bin, machine.path);
-    if (!found) return fail(`\`${bin}\` is not on PATH. Install it, or run this from a shell that has it.`);
+    if (!found)
+      return fail(
+        `\`${bin}\` is not on PATH. Install it, or run this from a shell that has it.`,
+      );
     const stable = stablePath(found);
-    if (stable !== found) notes.push(`${bin}: ${stable} (a link to today's ${found})`);
+    if (stable !== found)
+      notes.push(`${bin}: ${stable} (a link to today's ${found})`);
     return stable;
   };
   /** An always-a-path field: relative means relative to the manifest. */
-  const pathOf = (p: string): string => (p.startsWith("~/") ? join(machine.home, p.slice(2)) : resolve(manifest.root, p));
+  const pathOf = (p: string): string =>
+    p.startsWith("~/")
+      ? join(machine.home, p.slice(2))
+      : resolve(manifest.root, p);
   /** A command argument: a path only when it says so with ./ or ~/. */
   const arg = (a: string): string => {
     if (!a.startsWith("./") && !a.startsWith("~/")) return a;
@@ -105,10 +127,16 @@ export function resolveJob(manifest: Manifest, job: Job, machine: Machine): Reso
   if (!first.includes("/")) {
     program = lookup(first);
     pathDirs.push(dirname(program));
-  } else if (isAbsolute(first) || first.startsWith("./") || first.startsWith("~/")) {
+  } else if (
+    isAbsolute(first) ||
+    first.startsWith("./") ||
+    first.startsWith("~/")
+  ) {
     program = arg(first);
   } else {
-    program = fail(`run[0] is "${first}": write ./${first} for a file in this repo, or a bare command name`);
+    program = fail(
+      `run[0] is "${first}": write ./${first} for a file in this repo, or a bare command name`,
+    );
   }
   if (!isExecutable(program)) fail(`${program} is not an executable file`);
 
@@ -125,7 +153,10 @@ export function resolveJob(manifest: Manifest, job: Job, machine: Machine): Reso
     launcher: join(launcherDir(machine.home, job.label), job.title),
     args: [program, ...rest.map(arg)],
     cwd,
-    env: { PATH: [...new Set([...pathDirs, ...BASE_PATH])].join(delimiter), ...job.env },
+    env: {
+      PATH: [...new Set([...pathDirs, ...BASE_PATH])].join(delimiter),
+      ...job.env,
+    },
     schedule: job.schedule,
     runAtLoad: job.runAtLoad,
     stdout: file ?? join(dir!, "launchd.out.log"),
@@ -134,21 +165,27 @@ export function resolveJob(manifest: Manifest, job: Job, machine: Machine): Reso
   };
 }
 
-const xml = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const xml = (s: string): string =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const str = (s: string): string => `<string>${xml(s)}</string>`;
 const int = (n: number): string => `<integer>${n}</integer>`;
 
 const PROVENANCE = /<!-- launchjob (\{.*\}) -->/;
 
 /** An XML comment may not contain "--"; a path may. The JSON escape keeps both true. */
-const provenanceComment = (p: Provenance): string => `<!-- launchjob ${JSON.stringify(p).replace(/--/g, "-\\u002d")} -->`;
+const provenanceComment = (p: Provenance): string =>
+  `<!-- launchjob ${JSON.stringify(p).replace(/--/g, "-\\u002d")} -->`;
 
 export function readProvenance(plistText: string): Provenance | null {
   const m = plistText.match(PROVENANCE);
   if (!m) return null;
   try {
     const p = JSON.parse(m[1]!) as Provenance;
-    return typeof p.manifest === "string" && typeof p.job === "string" && typeof p.spec === "string" ? p : null;
+    return typeof p.manifest === "string" &&
+      typeof p.job === "string" &&
+      typeof p.spec === "string"
+      ? p
+      : null;
   } catch {
     return null;
   }
@@ -163,12 +200,25 @@ const sh = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
  * and the exit code it records, are the command's own.
  */
 export function launcherScript(r: Resolved): string {
-  return [`#!/bin/sh`, `# The launchd job ${r.label}. Written by \`launchjob install\`; an edit here is lost on the next install.`, `exec ${r.args.map(sh).join(" ")}`, ``].join("\n");
+  return [
+    `#!/bin/sh`,
+    `# The launchd job ${r.label}. Written by \`launchjob install\`; an edit here is lost on the next install.`,
+    `exec ${r.args.map(sh).join(" ")}`,
+    ``,
+  ].join("\n");
 }
 
 /** The files a job's command names, as absolute paths: its ./ and ~/ arguments. */
-export const commandFiles = (manifest: Manifest, job: Job, home: string): string[] =>
-  job.run.filter((a) => a.startsWith("./") || a.startsWith("~/")).map((a) => (a.startsWith("~/") ? join(home, a.slice(2)) : resolve(manifest.root, a)));
+export const commandFiles = (
+  manifest: Manifest,
+  job: Job,
+  home: string,
+): string[] =>
+  job.run
+    .filter((a) => a.startsWith("./") || a.startsWith("~/"))
+    .map((a) =>
+      a.startsWith("~/") ? join(home, a.slice(2)) : resolve(manifest.root, a),
+    );
 
 export function plist(r: Resolved, provenance: Provenance): string {
   const schedule =
@@ -177,8 +227,12 @@ export function plist(r: Resolved, provenance: Provenance): string {
       : [
           `  <key>StartCalendarInterval</key>`,
           `  <dict>`,
-          ...(r.schedule.weekday !== undefined ? [`    <key>Weekday</key>${int(r.schedule.weekday)}`] : []),
-          ...(r.schedule.day !== undefined ? [`    <key>Day</key>${int(r.schedule.day)}`] : []),
+          ...(r.schedule.weekday !== undefined
+            ? [`    <key>Weekday</key>${int(r.schedule.weekday)}`]
+            : []),
+          ...(r.schedule.day !== undefined
+            ? [`    <key>Day</key>${int(r.schedule.day)}`]
+            : []),
           `    <key>Hour</key>${int(r.schedule.hour)}`,
           `    <key>Minute</key>${int(r.schedule.minute)}`,
           `  </dict>`,
@@ -200,7 +254,10 @@ export function plist(r: Resolved, provenance: Provenance): string {
     `  ${str(r.cwd)}`,
     `  <key>EnvironmentVariables</key>`,
     `  <dict>`,
-    ...Object.entries(r.env).flatMap(([k, v]) => [`    <key>${xml(k)}</key>`, `    ${str(v)}`]),
+    ...Object.entries(r.env).flatMap(([k, v]) => [
+      `    <key>${xml(k)}</key>`,
+      `    ${str(v)}`,
+    ]),
     `  </dict>`,
     ...schedule,
     `  <key>StandardOutPath</key>`,

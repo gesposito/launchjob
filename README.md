@@ -29,19 +29,19 @@ needs = ["bun"]                                     # commands the job must find
 logs  = "out/report"                                # launchd.out.log and launchd.err.log go here
 ```
 
-| Key | Meaning |
-|---|---|
-| `label` | Required. The job's identity in launchd, and the name of its plist. Renaming it is a migration: uninstall, then install. |
-| `title` | The name System Settings shows under Login Items. Defaults to the label. It becomes a file name, so no slash and no leading dot. |
-| `run` | Required. The command. A bare first word (`node`) is looked up on PATH and written as an absolute path. An argument starting with `./` is a file in the repo and must exist; `~/` is under home; anything else is passed as written. |
-| `at` | `"HH:MM"`, local time. Daily, unless `weekday` (`"sun"` to `"sat"`, or 0 to 6 with 0 Sunday) or `day` (1 to 31) narrows it. |
-| `every` | Instead of `at`: seconds, or `"45s"`, `"30m"`, `"2h"`. |
-| `needs` | Commands the job calls. Each is found on the installing shell's PATH and its folder is put on the job's PATH, ahead of `/usr/local/bin:/usr/bin:/bin`. |
-| `logs` or `log` | Required, one of them. `logs` is a folder; `log` is a single file that takes both output and errors. |
-| `cwd` | The working directory. Defaults to the repo. |
-| `env` | A table of extra environment variables. Not `PATH`. |
-| `run_at_load` | Also run when the job is loaded (at login, and on install). Defaults to false. |
-| `description` | For people reading the manifest. |
+| Key             | Meaning                                                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `label`         | Required. The job's identity in launchd, and the name of its plist. Renaming it is a migration: uninstall, then install.                                                                                                             |
+| `title`         | The name System Settings shows under Login Items. Defaults to the label. It becomes a file name, so no slash and no leading dot.                                                                                                     |
+| `run`           | Required. The command. A bare first word (`node`) is looked up on PATH and written as an absolute path. An argument starting with `./` is a file in the repo and must exist; `~/` is under home; anything else is passed as written. |
+| `at`            | `"HH:MM"`, local time. Daily, unless `weekday` (`"sun"` to `"sat"`, or 0 to 6 with 0 Sunday) or `day` (1 to 31) narrows it.                                                                                                          |
+| `every`         | Instead of `at`: seconds, or `"45s"`, `"30m"`, `"2h"`.                                                                                                                                                                               |
+| `needs`         | Commands the job calls. Each is found on the installing shell's PATH and its folder is put on the job's PATH, ahead of `/usr/local/bin:/usr/bin:/bin`.                                                                               |
+| `logs` or `log` | Required, one of them. `logs` is a folder; `log` is a single file that takes both output and errors.                                                                                                                                 |
+| `cwd`           | The working directory. Defaults to the repo.                                                                                                                                                                                         |
+| `env`           | A table of extra environment variables. Not `PATH`.                                                                                                                                                                                  |
+| `run_at_load`   | Also run when the job is loaded (at login, and on install). Defaults to false.                                                                                                                                                       |
+| `description`   | For people reading the manifest.                                                                                                                                                                                                     |
 
 A key that is not in this table is an error.
 

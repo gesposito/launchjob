@@ -4,19 +4,33 @@ import { join } from "node:path";
 export type Plist = Record<string, unknown>;
 
 /** What launchd says about a label. `loaded: false` means launchd does not know the job at all. */
-export type ServiceState = { loaded: boolean; running?: boolean; runs?: number; lastExit?: number | null; path?: string };
+export type ServiceState = {
+  loaded: boolean;
+  running?: boolean;
+  runs?: number;
+  lastExit?: number | null;
+  path?: string;
+};
 
-export const agentsDir = (home: string): string => join(home, "Library", "LaunchAgents");
+export const agentsDir = (home: string): string =>
+  join(home, "Library", "LaunchAgents");
 export const domain = (): string => `gui/${process.getuid!()}`;
 
 const run = (cmd: string[]) => {
   const p = Bun.spawnSync(cmd, { stdout: "pipe", stderr: "pipe" });
-  return { ok: p.exitCode === 0, out: p.stdout.toString(), err: p.stderr.toString().trim() };
+  return {
+    ok: p.exitCode === 0,
+    out: p.stdout.toString(),
+    err: p.stderr.toString().trim(),
+  };
 };
 
 export function listPlists(dir: string): string[] {
   try {
-    return readdirSync(dir).filter((f) => f.endsWith(".plist")).sort().map((f) => join(dir, f));
+    return readdirSync(dir)
+      .filter((f) => f.endsWith(".plist"))
+      .sort()
+      .map((f) => join(dir, f));
   } catch {
     return [];
   }
@@ -43,14 +57,21 @@ export const lint = (file: string): string | null => {
  * top-level lines are read, and a field that stops matching comes back undefined, not wrong.
  */
 export function parseState(printOutput: string): ServiceState {
-  const field = (name: string): string | undefined => printOutput.match(new RegExp(`^\\t${name} = (.*)$`, "m"))?.[1];
+  const field = (name: string): string | undefined =>
+    printOutput.match(new RegExp(`^\\t${name} = (.*)$`, "m"))?.[1];
   const runs = field("runs");
   const exit = field("last exit code");
   return {
     loaded: true,
-    running: field("state") === undefined ? undefined : field("state") === "running",
+    running:
+      field("state") === undefined ? undefined : field("state") === "running",
     runs: runs !== undefined && /^\d+$/.test(runs) ? Number(runs) : undefined,
-    lastExit: exit === undefined ? undefined : /^-?\d+$/.test(exit) ? Number(exit) : null,
+    lastExit:
+      exit === undefined
+        ? undefined
+        : /^-?\d+$/.test(exit)
+          ? Number(exit)
+          : null,
     path: field("path"),
   };
 }
@@ -63,10 +84,13 @@ export function serviceState(label: string): ServiceState {
 /** Labels switched off with `launchctl disable`: they stay off across logins until enabled. */
 export function disabledLabels(): Set<string> {
   const r = run(["launchctl", "print-disabled", domain()]);
-  return new Set([...r.out.matchAll(/^\s*"([^"]+)" => disabled$/gm)].map((m) => m[1]!));
+  return new Set(
+    [...r.out.matchAll(/^\s*"([^"]+)" => disabled$/gm)].map((m) => m[1]!),
+  );
 }
 
-export const bootout = (label: string): boolean => run(["launchctl", "bootout", `${domain()}/${label}`]).ok;
+export const bootout = (label: string): boolean =>
+  run(["launchctl", "bootout", `${domain()}/${label}`]).ok;
 
 /** Returns launchctl's complaint, or null when the job is loaded. */
 export function bootstrap(file: string): string | null {
@@ -89,5 +113,15 @@ export function kickstart(label: string): string | null {
 
 /** The text is an argument to the script, never part of it, so a quote in it can neither break nor extend it. */
 export function notify(title: string, text: string): boolean {
-  return run(["osascript", "-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)", "-e", "end run", title, text]).ok;
+  return run([
+    "osascript",
+    "-e",
+    "on run argv",
+    "-e",
+    "display notification (item 2 of argv) with title (item 1 of argv)",
+    "-e",
+    "end run",
+    title,
+    text,
+  ]).ok;
 }
