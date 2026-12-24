@@ -2,13 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, delimiter, dirname } from "node:path";
 import type { Plist, ServiceState } from "./launchd.ts";
 import { loadManifest, type Manifest } from "./manifest.ts";
-import {
-  commandFiles,
-  readProvenance,
-  VERSIONED,
-  which,
-  type Provenance,
-} from "./render.ts";
+import { commandFiles, readProvenance, VERSIONED, which, type Provenance } from "./render.ts";
 
 export type Finding = { level: "error" | "warn"; text: string };
 
@@ -33,23 +27,9 @@ export type Probe = {
 
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-const pinned = (p: string): boolean =>
-  p.split("/").some((part) => VERSIONED.test(part));
+const pinned = (p: string): boolean => p.split("/").some((part) => VERSIONED.test(part));
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** When the job runs, in a few words, read from the plist. */
@@ -70,13 +50,9 @@ export function describeSchedule(plist: Plist): string {
         ? `hourly :${String(c.Minute ?? 0).padStart(2, "0")}`
         : `${String(c.Hour).padStart(2, "0")}:${String(c.Minute ?? 0).padStart(2, "0")}`;
     if (c.Month !== undefined)
-      return `${MONTHS[c.Month - 1] ?? c.Month} ${c.Day ?? ""} ${time}`.replace(
-        /  +/g,
-        " ",
-      );
+      return `${MONTHS[c.Month - 1] ?? c.Month} ${c.Day ?? ""} ${time}`.replace(/  +/g, " ");
     if (c.Day !== undefined) return `day ${c.Day} ${time}`;
-    if (c.Weekday !== undefined)
-      return `${DAYS[c.Weekday] ?? c.Weekday} ${time}`;
+    if (c.Weekday !== undefined) return `${DAYS[c.Weekday] ?? c.Weekday} ${time}`;
     return `daily ${time}`;
   }
   if (plist.KeepAlive) return "kept alive";
@@ -107,8 +83,7 @@ export function inspect(file: string, probe: Probe): Report | null {
   const warn = (text: string) => findings.push({ level: "warn", text });
 
   const label = typeof plist.Label === "string" ? plist.Label : fileLabel;
-  if (label !== fileLabel)
-    warn(`the file is named ${fileLabel} but its Label is ${label}`);
+  if (label !== fileLabel) warn(`the file is named ${fileLabel} but its Label is ${label}`);
 
   // What the job runs, and what it runs it with.
   if (!existsSync(program)) error(`the program does not exist: ${program}`);
@@ -137,11 +112,9 @@ export function inspect(file: string, probe: Probe): Report | null {
 
   const versioned = [
     ...new Set(
-      [
-        program,
-        ...args.slice(1).filter((a) => a.startsWith("/")),
-        ...pathDirs,
-      ].filter((p) => pinned(p) && existsSync(p)),
+      [program, ...args.slice(1).filter((a) => a.startsWith("/")), ...pathDirs].filter(
+        (p) => pinned(p) && existsSync(p),
+      ),
     ),
   ];
   if (versioned.length)
@@ -149,17 +122,9 @@ export function inspect(file: string, probe: Probe): Report | null {
       `pinned to an exact version, and broken once that version is removed: ${versioned.join(", ")}`,
     );
 
-  const cal = plist.StartCalendarInterval as
-    Record<string, unknown> | undefined;
-  if (
-    cal &&
-    !Array.isArray(cal) &&
-    cal.Month !== undefined &&
-    cal.Day !== undefined
-  )
-    warn(
-      `runs once a year (${describeSchedule(plist)}): a one-off that was left behind?`,
-    );
+  const cal = plist.StartCalendarInterval as Record<string, unknown> | undefined;
+  if (cal && !Array.isArray(cal) && cal.Month !== undefined && cal.Day !== undefined)
+    warn(`runs once a year (${describeSchedule(plist)}): a one-off that was left behind?`);
 
   // Where it came from, and whether that still says the same thing.
   let managed: Provenance | null = null;
@@ -182,14 +147,9 @@ export function inspect(file: string, probe: Probe): Report | null {
             `the manifest changed since this was installed: run \`launchjob install ${job.name}\` in ${manifest.root}`,
           );
         if (job.label !== label)
-          error(
-            `the manifest now calls this job ${job.label}: the old label is still installed`,
-          );
+          error(`the manifest now calls this job ${job.label}: the old label is still installed`);
         // The plist names only the launcher, so what the launcher runs is checked from the manifest.
-        const commands = [
-          ...(job.run[0]!.includes("/") ? [] : [job.run[0]!]),
-          ...job.needs,
-        ];
+        const commands = [...(job.run[0]!.includes("/") ? [] : [job.run[0]!]), ...job.needs];
         if (path)
           for (const c of new Set(commands))
             if (!which(c, path))
@@ -197,8 +157,7 @@ export function inspect(file: string, probe: Probe): Report | null {
                 `\`${c}\` is not on the job's PATH any more: run \`launchjob install ${job.name}\` in ${manifest.root}`,
               );
         for (const f of commandFiles(manifest, job, probe.home))
-          if (!existsSync(f))
-            error(`the job runs a file that does not exist: ${f}`);
+          if (!existsSync(f)) error(`the job runs a file that does not exist: ${f}`);
       }
     } catch (e) {
       error(`its manifest cannot be read: ${(e as Error).message}`);
@@ -220,9 +179,7 @@ export function inspect(file: string, probe: Probe): Report | null {
       warn(`launchd loaded this label from another file: ${state.path}`);
     if (typeof state.lastExit === "number" && state.lastExit !== 0) {
       const log =
-        typeof plist.StandardErrorPath === "string"
-          ? `; see ${plist.StandardErrorPath}`
-          : "";
+        typeof plist.StandardErrorPath === "string" ? `; see ${plist.StandardErrorPath}` : "";
       error(`the last run exited ${state.lastExit}${log}`);
     }
   }

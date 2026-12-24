@@ -1,35 +1,11 @@
 #!/usr/bin/env bun
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import {
-  describeSchedule,
-  inspect,
-  type Probe,
-  type Report,
-} from "./doctor.ts";
+import { describeSchedule, inspect, type Probe, type Report } from "./doctor.ts";
 import * as launchd from "./launchd.ts";
-import {
-  findManifest,
-  loadManifest,
-  MANIFEST_NAME,
-  type Job,
-  type Manifest,
-} from "./manifest.ts";
-import {
-  launcherDir,
-  launcherScript,
-  plist,
-  resolveJob,
-  type Machine,
-} from "./render.ts";
+import { findManifest, loadManifest, MANIFEST_NAME, type Job, type Manifest } from "./manifest.ts";
+import { launcherDir, launcherScript, plist, resolveJob, type Machine } from "./render.ts";
 
 const USAGE = `launchjob: this machine's own launchd jobs, from a ${MANIFEST_NAME} kept in each repo.
 
@@ -75,10 +51,8 @@ function parseArgs(argv: string[]): Options {
     else if (a === "--manifest") o.manifest = value();
     else if (a === "-n") {
       o.lines = Number(value());
-      if (!Number.isInteger(o.lines) || o.lines < 1)
-        throw new Usage("-n takes a number of lines");
-    } else if (a.startsWith("-") && a !== "-")
-      throw new Usage(`unknown option ${a}`);
+      if (!Number.isInteger(o.lines) || o.lines < 1) throw new Usage("-n takes a number of lines");
+    } else if (a.startsWith("-") && a !== "-") throw new Usage(`unknown option ${a}`);
     else o.rest.push(a);
   }
   return o;
@@ -91,10 +65,7 @@ function manifestOf(o: Options): Manifest | null {
 
 function requireManifest(o: Options): Manifest {
   const m = manifestOf(o);
-  if (!m)
-    throw new Error(
-      `no ${MANIFEST_NAME} in ${tildify(o.dir ?? process.cwd())} or above it`,
-    );
+  if (!m) throw new Error(`no ${MANIFEST_NAME} in ${tildify(o.dir ?? process.cwd())} or above it`);
   return m;
 }
 
@@ -162,11 +133,7 @@ function install(o: Options) {
   for (const { job, resolved } of todo) {
     const target = join(agents, `${job.label}.plist`);
     const tmp = `${target}.tmp`;
-    for (const dir of [
-      agents,
-      dirname(resolved.stdout),
-      dirname(resolved.stderr),
-    ])
+    for (const dir of [agents, dirname(resolved.stdout), dirname(resolved.stderr)])
       mkdirSync(dir, { recursive: true });
 
     // Checked before it replaces the plist that works, and before launchd sees it.
@@ -196,10 +163,7 @@ function install(o: Options) {
 
     launchd.bootout(job.label);
     const refused = launchd.bootstrap(target);
-    if (refused)
-      throw new Error(
-        `${job.name}: launchd refused ${tildify(target)}: ${refused}`,
-      );
+    if (refused) throw new Error(`${job.name}: launchd refused ${tildify(target)}: ${refused}`);
     if (!launchd.serviceState(job.label).loaded)
       throw new Error(
         `${job.name}: launchd took ${tildify(target)} but does not list ${job.label}`,
@@ -210,13 +174,9 @@ function install(o: Options) {
     out(`  runs:  ${resolved.args.map(tildify).join(" ")}`);
     out(`  PATH:  ${resolved.env.PATH}`);
     for (const note of resolved.notes) out(`         ${note}`);
-    out(
-      `  logs:  ${[...new Set([resolved.stdout, resolved.stderr])].map(tildify).join(", ")}`,
-    );
+    out(`  logs:  ${[...new Set([resolved.stdout, resolved.stderr])].map(tildify).join(", ")}`);
   }
-  out(
-    `\nRun one now with \`launchjob run <job>\`; check them all with \`launchjob doctor\`.`,
-  );
+  out(`\nRun one now with \`launchjob run <job>\`; check them all with \`launchjob doctor\`.`);
 }
 
 function uninstall(o: Options) {
@@ -229,8 +189,7 @@ function uninstall(o: Options) {
     const hadFile = existsSync(target);
     rmSync(target, { force: true });
     rmSync(launcherDir(home, label), { recursive: true, force: true });
-    if (!wasLoaded && !hadFile)
-      throw new Error(`nothing is installed as ${label}`);
+    if (!wasLoaded && !hadFile) throw new Error(`nothing is installed as ${label}`);
     out(`uninstalled ${label}`);
   }
 }
@@ -258,14 +217,10 @@ function list() {
     !r.state.loaded ? "not loaded" : r.state.running ? "running" : "loaded",
     r.state.runs === undefined ? "-" : String(r.state.runs),
     typeof r.state.lastExit === "number" ? String(r.state.lastExit) : "-",
-    r.managed
-      ? `${tildify(dirname(r.managed.manifest))} (${r.managed.job})`
-      : "-",
+    r.managed ? `${tildify(dirname(r.managed.manifest))} (${r.managed.job})` : "-",
   ]);
   const head = ["LABEL", "WHEN", "STATE", "RUNS", "EXIT", "MANIFEST"];
-  const width = head.map((h, i) =>
-    Math.max(h.length, ...rows.map((row) => row[i]!.length)),
-  );
+  const width = head.map((h, i) => Math.max(h.length, ...rows.map((row) => row[i]!.length)));
   for (const row of [head, ...rows])
     out(
       row
@@ -273,11 +228,8 @@ function list() {
         .join("  ")
         .trimEnd(),
     );
-  const broken = all.filter((r) =>
-    r.findings.some((f) => f.level === "error"),
-  ).length;
-  if (broken)
-    out(`\n${broken} with a problem: \`launchjob doctor\` says what.`);
+  const broken = all.filter((r) => r.findings.some((f) => f.level === "error")).length;
+  if (broken) out(`\n${broken} with a problem: \`launchjob doctor\` says what.`);
 }
 
 function doctor(): number {
@@ -294,9 +246,7 @@ function doctor(): number {
       `${bad ? "✗" : r.findings.length ? "!" : "✓"} ${r.label}${r.managed ? "" : "  (no manifest)"}`,
     );
     for (const f of r.findings) {
-      out(
-        `    ${f.level === "error" ? "error" : "warn "}  ${f.text.replaceAll(home + "/", "~/")}`,
-      );
+      out(`    ${f.level === "error" ? "error" : "warn "}  ${f.text.replaceAll(home + "/", "~/")}`);
       if (f.level === "error") errors++;
       else warnings++;
     }
@@ -323,32 +273,21 @@ function logs(o: Options) {
   if (!p) throw new Error(`no readable plist at ${tildify(file)}`);
   const files = [
     ...new Set(
-      [p.StandardOutPath, p.StandardErrorPath].filter(
-        (x): x is string => typeof x === "string",
-      ),
+      [p.StandardOutPath, p.StandardErrorPath].filter((x): x is string => typeof x === "string"),
     ),
   ];
-  if (files.length === 0)
-    return out(`${label} sets no log file: launchd discards its output.`);
+  if (files.length === 0) return out(`${label} sets no log file: launchd discards its output.`);
   for (const f of files) {
     out(`==> ${tildify(f)} <==`);
     if (!existsSync(f)) out("(not written yet)");
-    else
-      process.stdout.write(
-        Bun.spawnSync(["tail", "-n", String(o.lines), f]).stdout.toString(),
-      );
+    else process.stdout.write(Bun.spawnSync(["tail", "-n", String(o.lines), f]).stdout.toString());
     out();
   }
 }
 
 function main(argv: string[]): number {
   const [command, ...rest] = argv;
-  if (
-    !command ||
-    command === "help" ||
-    command === "--help" ||
-    command === "-h"
-  ) {
+  if (!command || command === "help" || command === "--help" || command === "-h") {
     process.stdout.write(USAGE);
     return command ? 0 : 2;
   }

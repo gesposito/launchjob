@@ -69,10 +69,7 @@ function canonical(v: unknown): unknown {
   return v;
 }
 
-function parseSchedule(
-  raw: Record<string, unknown>,
-  fail: (m: string) => never,
-): Schedule {
+function parseSchedule(raw: Record<string, unknown>, fail: (m: string) => never): Schedule {
   const { at, every, weekday, day } = raw;
   if ((at === undefined) === (every === undefined))
     fail('give exactly one of `at = "HH:MM"` or `every = "30m"`');
@@ -84,21 +81,15 @@ function parseSchedule(
     if (typeof every === "number") seconds = every;
     else if (typeof every === "string") {
       const m = every.match(/^(\d+)\s*([smh])$/);
-      if (m)
-        seconds =
-          Number(m[1]) * { s: 1, m: 60, h: 3600 }[m[2] as "s" | "m" | "h"];
+      if (m) seconds = Number(m[1]) * { s: 1, m: 60, h: 3600 }[m[2] as "s" | "m" | "h"];
     }
     if (!Number.isInteger(seconds) || seconds < 1)
-      fail(
-        `cannot read every = ${JSON.stringify(every)}; give seconds, or "45s", "30m", "2h"`,
-      );
+      fail(`cannot read every = ${JSON.stringify(every)}; give seconds, or "45s", "30m", "2h"`);
     return { kind: "interval", seconds };
   }
 
-  const m =
-    typeof at === "string" ? at.match(/^([01]?\d|2[0-3]):([0-5]\d)$/) : null;
-  if (!m)
-    fail(`cannot read at = ${JSON.stringify(at)}; give local time as "HH:MM"`);
+  const m = typeof at === "string" ? at.match(/^([01]?\d|2[0-3]):([0-5]\d)$/) : null;
+  if (!m) fail(`cannot read at = ${JSON.stringify(at)}; give local time as "HH:MM"`);
   const schedule: Schedule = {
     kind: "calendar",
     hour: Number(m[1]),
@@ -107,9 +98,7 @@ function parseSchedule(
 
   if (weekday !== undefined) {
     const n =
-      typeof weekday === "string"
-        ? WEEKDAYS.indexOf(weekday.toLowerCase().slice(0, 3))
-        : weekday;
+      typeof weekday === "string" ? WEEKDAYS.indexOf(weekday.toLowerCase().slice(0, 3)) : weekday;
     if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > 6)
       fail(
         `cannot read weekday = ${JSON.stringify(weekday)}; give "sun" to "sat", or 0 (Sunday) to 6`,
@@ -117,15 +106,8 @@ function parseSchedule(
     schedule.weekday = n;
   }
   if (day !== undefined) {
-    if (
-      typeof day !== "number" ||
-      !Number.isInteger(day) ||
-      day < 1 ||
-      day > 31
-    )
-      fail(
-        `cannot read day = ${JSON.stringify(day)}; give a day of the month, 1 to 31`,
-      );
+    if (typeof day !== "number" || !Number.isInteger(day) || day < 1 || day > 31)
+      fail(`cannot read day = ${JSON.stringify(day)}; give a day of the month, 1 to 31`);
     schedule.day = day;
   }
   return schedule;
@@ -135,16 +117,13 @@ function parseJob(name: string, raw: unknown, file: string): Job {
   const fail = (m: string): never => {
     throw new Error(`${file}: jobs.${name}: ${m}`);
   };
-  if (!raw || typeof raw !== "object" || Array.isArray(raw))
-    return fail("must be a table");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return fail("must be a table");
   const r = raw as Record<string, unknown>;
 
   // An unknown key is refused, not ignored: a misspelt `need` would install a job that cannot find its tools.
   const unknown = Object.keys(r).filter((k) => !KEYS.includes(k));
   if (unknown.length)
-    fail(
-      `unknown key ${unknown.map((k) => `\`${k}\``).join(", ")}. Known: ${KEYS.join(", ")}`,
-    );
+    fail(`unknown key ${unknown.map((k) => `\`${k}\``).join(", ")}. Known: ${KEYS.join(", ")}`);
 
   const {
     label,
@@ -159,14 +138,9 @@ function parseJob(name: string, raw: unknown, file: string): Job {
     log,
   } = r;
   if (typeof label !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(label))
-    fail(
-      "`label` is required: the launchd Label, letters, digits, dots, dashes and underscores",
-    );
+    fail("`label` is required: the launchd Label, letters, digits, dots, dashes and underscores");
   // It becomes a file name: see `launcher` in render.ts.
-  if (
-    typeof title !== "string" ||
-    !/^[^/\\.\p{Cc}][^/\\\p{Cc}]{0,99}$/u.test(title)
-  )
+  if (typeof title !== "string" || !/^[^/\\.\p{Cc}][^/\\\p{Cc}]{0,99}$/u.test(title))
     fail(
       "`title` must be a name a file can have: no slash or backslash, no leading dot, at most 100 characters",
     );
@@ -184,17 +158,14 @@ function parseJob(name: string, raw: unknown, file: string): Job {
     Object.values(env).some((v) => typeof v !== "string")
   )
     fail("`env` must be a table of strings");
-  if ("PATH" in (env as object))
-    fail("`env.PATH` is not yours to set: PATH is built from `needs`");
-  if (typeof run_at_load !== "boolean")
-    fail("`run_at_load` must be true or false");
+  if ("PATH" in (env as object)) fail("`env.PATH` is not yours to set: PATH is built from `needs`");
+  if (typeof run_at_load !== "boolean") fail("`run_at_load` must be true or false");
   if ((logs === undefined) === (log === undefined))
     fail(
       "give exactly one of `logs` (a folder for launchd.out.log and launchd.err.log) or `log` (one file for both)",
     );
   const where = logs ?? log;
-  if (typeof where !== "string" || where === "")
-    fail("`logs` and `log` must be a path");
+  if (typeof where !== "string" || where === "") fail("`logs` and `log` must be a path");
 
   return {
     name,
@@ -207,8 +178,7 @@ function parseJob(name: string, raw: unknown, file: string): Job {
     env: env as Record<string, string>,
     schedule: parseSchedule(r, fail),
     runAtLoad: run_at_load as boolean,
-    logs:
-      logs !== undefined ? { dir: where as string } : { file: where as string },
+    logs: logs !== undefined ? { dir: where as string } : { file: where as string },
     spec: createHash("sha256")
       .update(JSON.stringify(canonical(r)))
       .digest("hex")
@@ -238,16 +208,12 @@ export function parseManifest(text: string, path: string): Manifest {
   )
     throw new Error(`${path}: no jobs. Add one under [jobs.<name>]`);
 
-  const jobs = Object.entries(table).map(([name, raw]) =>
-    parseJob(name, raw, path),
-  );
+  const jobs = Object.entries(table).map(([name, raw]) => parseJob(name, raw, path));
   const seen = new Map<string, string>();
   for (const j of jobs) {
     const other = seen.get(j.label);
     if (other)
-      throw new Error(
-        `${path}: jobs.${other} and jobs.${j.name} share the label ${j.label}`,
-      );
+      throw new Error(`${path}: jobs.${other} and jobs.${j.name} share the label ${j.label}`);
     seen.set(j.label, j.name);
   }
   return { path, root: dirname(path), jobs };

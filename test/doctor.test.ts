@@ -25,10 +25,7 @@ describe("the doctor", () => {
     runs: 3,
     lastExit: 0,
   };
-  const probe = (
-    state: ServiceState = healthy,
-    disabled: string[] = [],
-  ): Probe => ({
+  const probe = (state: ServiceState = healthy, disabled: string[] = []): Probe => ({
     home: m.home,
     readPlist,
     state: () => state,
@@ -59,9 +56,9 @@ describe("the doctor", () => {
     expect(texts(good, probe({ loaded: false }))).toEqual([
       "error: not loaded: launchd does not know this job, so it never runs",
     ]);
-    expect(
-      texts(good, probe({ loaded: false }, ["test.launchjob.daily"]))[0],
-    ).toContain("it is disabled");
+    expect(texts(good, probe({ loaded: false }, ["test.launchjob.daily"]))[0]).toContain(
+      "it is disabled",
+    );
   });
 
   test("says when the last run failed, and where to read why", () => {
@@ -100,9 +97,7 @@ describe("the doctor", () => {
       "test.launchjob.daily",
       plist(resolved, { ...provenance, job: "renamed" }),
     );
-    expect(texts(orphan)).toEqual([
-      expect.stringMatching(/no longer has a job named renamed/),
-    ]);
+    expect(texts(orphan)).toEqual([expect.stringMatching(/no longer has a job named renamed/)]);
     installed("test.launchjob.daily", plist(resolved, provenance));
   });
 
@@ -110,9 +105,7 @@ describe("the doctor", () => {
   test("says when the script the job runs is gone", () => {
     const runner = join(m.repo, "scripts/daily.sh");
     rmSync(runner);
-    expect(texts(good)).toEqual([
-      `error: the job runs a file that does not exist: ${runner}`,
-    ]);
+    expect(texts(good)).toEqual([`error: the job runs a file that does not exist: ${runner}`]);
     exe(runner);
     expect(texts(good)).toEqual([]);
   });

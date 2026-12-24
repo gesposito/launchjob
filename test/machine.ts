@@ -11,8 +11,7 @@ import { join } from "node:path";
 
 /** A temp folder for one test file to build its machines in, and to remove when it is done. */
 // realpath: on macOS the temp folder is reached through a link, and the paths are compared as text.
-export const sandbox = (): string =>
-  realpathSync(mkdtempSync(join(tmpdir(), "launchjob-")));
+export const sandbox = (): string => realpathSync(mkdtempSync(join(tmpdir(), "launchjob-")));
 
 export const exe = (file: string): string => {
   mkdirSync(join(file, ".."), { recursive: true });

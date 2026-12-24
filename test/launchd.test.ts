@@ -13,9 +13,7 @@ describe("what launchd reports", () => {
       path: "/a/x.plist",
     });
     expect(
-      parseState(
-        "x = {\n\tstate = running\n\tlast exit code = (never exited)\n}\n",
-      ),
+      parseState("x = {\n\tstate = running\n\tlast exit code = (never exited)\n}\n"),
     ).toMatchObject({ running: true, lastExit: null });
   });
 });

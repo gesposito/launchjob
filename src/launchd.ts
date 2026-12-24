@@ -12,8 +12,7 @@ export type ServiceState = {
   path?: string;
 };
 
-export const agentsDir = (home: string): string =>
-  join(home, "Library", "LaunchAgents");
+export const agentsDir = (home: string): string => join(home, "Library", "LaunchAgents");
 export const domain = (): string => `gui/${process.getuid!()}`;
 
 const run = (cmd: string[]) => {
@@ -63,15 +62,9 @@ export function parseState(printOutput: string): ServiceState {
   const exit = field("last exit code");
   return {
     loaded: true,
-    running:
-      field("state") === undefined ? undefined : field("state") === "running",
+    running: field("state") === undefined ? undefined : field("state") === "running",
     runs: runs !== undefined && /^\d+$/.test(runs) ? Number(runs) : undefined,
-    lastExit:
-      exit === undefined
-        ? undefined
-        : /^-?\d+$/.test(exit)
-          ? Number(exit)
-          : null,
+    lastExit: exit === undefined ? undefined : /^-?\d+$/.test(exit) ? Number(exit) : null,
     path: field("path"),
   };
 }
@@ -84,9 +77,7 @@ export function serviceState(label: string): ServiceState {
 /** Labels switched off with `launchctl disable`: they stay off across logins until enabled. */
 export function disabledLabels(): Set<string> {
   const r = run(["launchctl", "print-disabled", domain()]);
-  return new Set(
-    [...r.out.matchAll(/^\s*"([^"]+)" => disabled$/gm)].map((m) => m[1]!),
-  );
+  return new Set([...r.out.matchAll(/^\s*"([^"]+)" => disabled$/gm)].map((m) => m[1]!));
 }
 
 export const bootout = (label: string): boolean =>
